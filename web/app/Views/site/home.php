@@ -8,6 +8,27 @@ $highlight = $site['highlight'] !== '' ? $site['highlight'] : ($site['headline']
 $h1 = $highlight !== '' && str_contains($headline, $highlight)
     ? str_replace(e($highlight), '<span class="site-accent">' . e($highlight) . '</span>', e($headline))
     : e($headline);
+// The questions the drawing of a sitting plays through, one after another: different kinds of
+// question, subjects and tests, each answered as a candidate would. The first is drawn here (and
+// is all a page without scripts, or a person who asked for less motion, sees); motion.js plays
+// the rest from the list. right: the choices picked, or for "order" the choices in their order.
+$scenes = [
+    ['test' => 'Module test', 'n' => 8, 'of' => 20, 'clock' => 1456, 'kind' => 'Choose one', 'type' => 'pick', 'side' => 'Class average', 'bars' => [4, 7, 5, 9, 7],
+        'q' => 'Which layer of the OSI model decides the path a packet takes?', 'choices' => ['Physical', 'Network', 'Session', 'Presentation'], 'right' => [1]],
+    ['test' => 'Mock exam', 'n' => 14, 'of' => 40, 'clock' => 2710, 'kind' => 'Choose two', 'type' => 'pick', 'side' => 'Scores so far', 'bars' => [6, 5, 8, 7, 9],
+        'q' => 'Which two of these are private IPv4 address ranges?', 'choices' => ['10.0.0.0/8', '8.8.8.0/24', '192.168.0.0/16', '100.64.0.0/10'], 'right' => [0, 2]],
+    ['test' => 'Weekly quiz', 'n' => 3, 'of' => 10, 'clock' => 412, 'kind' => 'True or false', 'type' => 'pick', 'side' => 'Class average', 'bars' => [8, 6, 9, 7, 8],
+        'q' => 'Mitochondria produce most of the energy a cell uses.', 'choices' => ['True', 'False'], 'right' => [0]],
+    ['test' => 'End of term exam', 'n' => 21, 'of' => 30, 'clock' => 3318, 'kind' => 'Type the answer', 'type' => 'type', 'side' => 'Marked as you go', 'bars' => [5, 6, 4, 7, 8],
+        'q' => 'Which port does HTTPS use unless told otherwise?', 'answer' => '443'],
+    ['test' => 'Practical test', 'n' => 5, 'of' => 12, 'clock' => 905, 'kind' => 'Put in order', 'type' => 'order', 'side' => 'Pass rate', 'bars' => [3, 5, 6, 8, 9],
+        'q' => 'Put the steps of opening a TCP connection in order.', 'choices' => ['ACK', 'SYN', 'SYN-ACK'], 'right' => [1, 2, 0]],
+    ['test' => 'Module test', 'n' => 11, 'of' => 25, 'clock' => 1622, 'kind' => 'Choose one', 'type' => 'pick', 'side' => 'Class average', 'bars' => [7, 4, 6, 8, 5],
+        'q' => 'Which statement shows what a business owns and owes on one day?', 'choices' => ['Cash flow statement', 'Income statement', 'Balance sheet', 'Budget'], 'right' => [2]],
+];
+$first = $scenes[0];
+$dotsOf = static fn(array $sc): array => [min(20, $sc['of']), (int) max(1, round($sc['n'] / $sc['of'] * min(20, $sc['of'])))];
+[$dotCount, $dotNow] = $dotsOf($first);
 $features = [
     ['collection', 'Question banks', 'Write questions, have them reviewed and approved, and keep every version. Bring in hundreds at once from a spreadsheet or Aiken text.'],
     ['stopwatch', 'Invigilated sittings', 'A clock kept by the server, invigilators who can pause, extend and message, and answers kept on the device when the connection drops.'],
@@ -45,23 +66,24 @@ $faq = [
             <?php if ($plans !== []): ?><a class="btn btn-lg site-btn-outline" href="<?= e(url('/pricing')) ?>">See pricing</a><?php endif; ?>
         </div>
 
-        <div class="site-preview-wrap"><div class="site-preview site-preview-frame" aria-hidden="true" data-preview>
-            <div class="site-preview-bar"><span></span><span></span><span></span><em>Module test · Question <b data-preview-number>4</b> of 20</em></div>
+        <div class="site-preview-wrap"><div class="site-preview site-preview-frame" aria-hidden="true" data-preview data-preview-scenes="<?= e((string) json_encode($scenes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
+            <div class="site-preview-bar"><span></span><span></span><span></span><em><span data-preview-test><?= e($first['test']) ?></span> · Question <b data-preview-number><?= $first['n'] ?></b> of <span data-preview-of><?= $first['of'] ?></span></em></div>
             <div class="site-preview-body">
                 <div class="site-preview-main">
-                    <div class="site-preview-row"><strong>Your answer</strong><span class="site-preview-timer"><?= icon('stopwatch') ?><span data-preview-clock>24:16</span></span></div>
-                    <p>Which layer of the OSI model decides the path a packet takes?</p>
-                    <ul>
-                        <li data-preview-choice><?= icon('check-circle-fill') ?>Physical</li>
-                        <li data-preview-choice class="is-picked"><?= icon('check-circle-fill') ?>Network</li>
-                        <li data-preview-choice><?= icon('check-circle-fill') ?>Session</li>
-                        <li data-preview-choice><?= icon('check-circle-fill') ?>Presentation</li>
-                    </ul>
-                    <div class="site-preview-dots"><?php for ($n = 1; $n <= 20; $n++): ?><i class="<?= $n < 4 ? 'is-done' : ($n === 4 ? 'is-now' : '') ?>"></i><?php endfor; ?></div>
+                    <div class="site-preview-row"><strong class="site-preview-kind" data-preview-kind><?= e($first['kind']) ?></strong><span class="site-preview-timer"><?= icon('stopwatch') ?><span data-preview-clock><?= sprintf('%d:%02d', intdiv($first['clock'], 60), $first['clock'] % 60) ?></span></span></div>
+                    <div class="site-preview-scene" data-preview-scene>
+                        <p data-preview-question><?= e($first['q']) ?></p>
+                        <ul data-preview-answer>
+                            <?php foreach ($first['choices'] as $i => $choice): ?>
+                                <li class="<?= in_array($i, $first['right'], true) ? 'is-picked' : '' ?>"><?= icon('check-circle-fill') ?><?= e($choice) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                    <div class="site-preview-dots" data-preview-dots><?php for ($n = 1; $n <= $dotCount; $n++): ?><i class="<?= $n < $dotNow ? 'is-done' : ($n === $dotNow ? 'is-now' : '') ?>"></i><?php endfor; ?></div>
                 </div>
                 <div class="site-preview-side">
-                    <div class="site-preview-card"><span>Saved</span><strong><?= icon('cloud-check') ?>All answers</strong></div>
-                    <div class="site-preview-card"><span>Class average</span><div class="site-preview-bars"><i></i><i></i><i></i><i></i><i></i></div></div>
+                    <div class="site-preview-card"><span>Saved</span><strong><?= icon('cloud-check') ?><span data-preview-saved>All answers</span></strong></div>
+                    <div class="site-preview-card"><span data-preview-side><?= e($first['side']) ?></span><div class="site-preview-bars" data-preview-bars><?php foreach ($first['bars'] as $b): ?><i class="is-h<?= (int) $b ?>"></i><?php endforeach; ?></div></div>
                 </div>
             </div>
         </div></div>

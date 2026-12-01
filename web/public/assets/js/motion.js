@@ -298,33 +298,131 @@
     });
   });
 
-  // The drawing of a sitting plays: the clock runs, an answer is picked, the paper moves on.
+  // The drawing of a sitting plays through a set of questions, each a different kind (choose one,
+  // choose two, true or false, a typed answer, steps put in order) from a different test: the clock
+  // runs, the question is answered as a candidate would, and the next one comes in. The questions
+  // are the page's own (data-preview-scenes), written in with textContent.
   var preview = document.querySelector('[data-preview]');
-  if (preview && !reduced()) {
-    var clock = preview.querySelector('[data-preview-clock]');
-    var choices = Array.prototype.slice.call(preview.querySelectorAll('[data-preview-choice]'));
-    var dots = Array.prototype.slice.call(preview.querySelectorAll('.site-preview-dots i'));
-    var number = preview.querySelector('[data-preview-number]');
-    var seconds = 24 * 60 + 16;
-    var q = 4;
+  var scenes = [];
+  try { scenes = JSON.parse((preview && preview.getAttribute('data-preview-scenes')) || '[]'); } catch (e) { scenes = []; }
+  if (preview && !reduced() && scenes.length) {
+    var part = function (name) { return preview.querySelector('[data-preview-' + name + ']'); };
+    var clock = part('clock');
+    var stage = part('scene');
+    var seconds = scenes[0].clock || 1456;
+    var later = function (fn, ms) { setTimeout(fn, ms); };
+    var mmss = function (t) { return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
     setInterval(function () {
+      if (document.hidden) return;
       seconds = Math.max(0, seconds - 1);
-      if (clock) clock.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      if (clock) clock.textContent = mmss(seconds);
     }, 1000);
-    var round = 0;
-    var pick = function () {
-      var right = choices[(round + 1) % choices.length];
-      choices.forEach(function (c) { c.classList.remove('is-picked'); });
-      setTimeout(function () { right.classList.add('is-picked'); }, 500);
-      setTimeout(function () {
-        if (dots[q - 1]) { dots[q - 1].classList.remove('is-now'); dots[q - 1].classList.add('is-done'); }
-        q = q >= dots.length ? 1 : q + 1;
-        if (q === 1) dots.forEach(function (d) { d.classList.remove('is-done'); });
-        if (dots[q - 1]) dots[q - 1].classList.add('is-now');
-        if (number) number.textContent = String(q);
-        round++;
-      }, 2600);
+
+    var checkIcon = function () { var i = el('i', 'bi bi-check-circle-fill'); i.setAttribute('aria-hidden', 'true'); return i; };
+    // The answer area for a question, empty: nothing picked, typed or ordered yet.
+    var answerFor = function (sc) {
+      if (sc.type === 'type') {
+        var box = el('div', 'site-preview-typed');
+        box.appendChild(el('span', '', ''));
+        box.appendChild(el('i', 'site-preview-caret'));
+        return box;
+      }
+      var ul = el('ul');
+      (sc.choices || []).forEach(function (text) {
+        var li = el('li');
+        if (sc.type === 'order') li.appendChild(el('span', 'site-preview-step', ''));
+        else li.appendChild(checkIcon());
+        li.appendChild(document.createTextNode(text));
+        ul.appendChild(li);
+      });
+      return ul;
     };
-    setTimeout(function () { pick(); setInterval(pick, 3400); }, 1400);
+    var dots = function (sc) {
+      var box = part('dots');
+      if (!box) return;
+      var count = Math.min(20, sc.of);
+      var now = Math.max(1, Math.round(sc.n / sc.of * count));
+      box.textContent = '';
+      for (var k = 1; k <= count; k++) box.appendChild(el('i', k < now ? 'is-done' : (k === now ? 'is-now' : '')));
+      return { box: box, now: now };
+    };
+    var bars = function (sc) {
+      var items = preview.querySelectorAll('[data-preview-bars] i');
+      (sc.bars || []).forEach(function (h, k) { if (items[k]) items[k].className = 'is-h' + Math.max(1, Math.min(10, h)); });
+    };
+
+    // Answer it as a candidate would, then move the progress along.
+    var answer = function (sc, area, done) {
+      var step = 0;
+      var right = sc.right || [];
+      if (sc.type === 'type') {
+        var shown = area.querySelector('span');
+        var word = String(sc.answer || '');
+        var typeNext = function () {
+          shown.textContent = word.slice(0, ++step);
+          if (step < word.length) later(typeNext, 170 + Math.random() * 120);
+          else { area.classList.add('is-filled'); done(); }
+        };
+        later(typeNext, 300);
+        return;
+      }
+      var items = area.querySelectorAll('li');
+      var pickNext = function () {
+        var li = items[right[step]];
+        if (li) {
+          li.classList.add('is-picked');
+          var badge = li.querySelector('.site-preview-step');
+          if (badge) badge.textContent = String(step + 1);
+        }
+        step++;
+        if (step < right.length) later(pickNext, 650);
+        else done();
+      };
+      later(pickNext, 300);
+    };
+
+    var index = 0;
+    var play = function () {
+      var sc = scenes[index];
+      var area = part('answer');
+      answer(sc, area, function () {
+        var d = dots(sc);
+        later(function () {
+          if (d && d.box.children[d.now - 1]) { d.box.children[d.now - 1].className = 'is-done'; if (d.box.children[d.now]) d.box.children[d.now].className = 'is-now'; }
+        }, 900);
+        later(next, 2600);
+      });
+    };
+    var next = function () {
+      index = (index + 1) % scenes.length;
+      var sc = scenes[index];
+      preview.classList.add('is-changing');
+      stage.classList.add('is-leaving');
+      later(function () {
+        var q = part('question');
+        if (q) q.textContent = sc.q;
+        var old = part('answer');
+        var fresh = answerFor(sc);
+        fresh.setAttribute('data-preview-answer', '');
+        if (old) old.replaceWith(fresh);
+        ['test', 'kind', 'side'].forEach(function (k) { var n = part(k); if (n) n.textContent = sc[k]; });
+        var num = part('number');
+        if (num) num.textContent = String(sc.n);
+        var of = part('of');
+        if (of) of.textContent = String(sc.of);
+        seconds = sc.clock || seconds;
+        if (clock) clock.textContent = mmss(seconds);
+        dots(sc);
+        bars(sc);
+        stage.classList.remove('is-leaving');
+        stage.classList.add('is-arriving');
+        void stage.offsetWidth;
+        stage.classList.remove('is-arriving');
+        preview.classList.remove('is-changing');
+        later(play, 500);
+      }, 300);
+    };
+    // The first question is drawn answered; it shows a moment, then the set plays on.
+    later(next, 3200);
   }
 })();

@@ -1323,3 +1323,21 @@ and putting it in the right place meant editing `[picture]` lines by hand.
   reader page, not only in the **Pictures missing** list (the template's own `$pictures` hid the
   list's flag).
 - `tests/Unit/PictureDropTest.php`.
+
+## The home page's drawing of a sitting plays different questions (1 December 2026)
+
+The drawing under the home page's headline answered the same question over and over. It now
+plays through six, each a different kind of question from a different kind of test, answered as
+a candidate would:
+
+- choose one (a module test on networking), choose two (a mock exam), true or false (a weekly
+  quiz in biology), a typed answer (an end of term exam, typed a key at a time), steps put in order
+  (a practical test, numbered one by one), and choose one again in accounting;
+- with each, the title bar's test and question number, the label for the kind of question, the
+  clock, the progress dots and the side card (class average, scores so far, pass rate) follow;
+- the window keeps its height from one question to the next, and the drawing still floats.
+
+The questions are a list in `site/home.php` (`$scenes`), written into the page as data and put on
+screen with `textContent` by `motion.js`. The first is drawn answered in the page itself, which is
+all a page without scripts, or a person who asked for less motion, sees. `PlansAndSiteTest` checks
+the list: several kinds, and every answer among its choices.
