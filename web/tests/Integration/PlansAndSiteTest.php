@@ -51,6 +51,27 @@ final class PlansAndSiteTest extends HttpTestCase
         self::assertStringContainsString('Tests that run on exam day', $home->body);
         self::assertStringContainsString('content="index, follow"', $home->body);
         self::assertArrayHasKey('Content-Security-Policy', $home->headers, 'the same headers as every page');
+        // The drawing of a sitting plays a set of questions of different kinds, the first drawn
+        // answered for a page without scripts; each one's answer is among its choices.
+        self::assertSame(1, preg_match('#data-preview-scenes="([^"]+)"#', $home->body, $m));
+        $scenes = json_decode(html_entity_decode($m[1], ENT_QUOTES), true);
+        self::assertGreaterThanOrEqual(5, count($scenes));
+        self::assertEqualsCanonicalizing(['pick', 'type', 'order'], array_values(array_unique(array_column($scenes, 'type'))));
+        self::assertGreaterThanOrEqual(4, count(array_unique(array_column($scenes, 'kind'))), 'choose one, choose two, true or false, typed, in order');
+        foreach ($scenes as $sc) {
+            self::assertLessThanOrEqual($sc['of'], $sc['n']);
+            if ($sc['type'] === 'type') {
+                self::assertNotSame('', $sc['answer']);
+                continue;
+            }
+            foreach ($sc['right'] as $i) {
+                self::assertArrayHasKey($i, $sc['choices']);
+            }
+            if ($sc['type'] === 'order') {
+                self::assertCount(count($sc['choices']), array_unique($sc['right']), 'every step placed once');
+            }
+        }
+        self::assertStringContainsString('<li class="is-picked">', $home->body);
         $pricing = $this->get('/pricing')->body;
         self::assertStringContainsString('MWK 40,000 a month', $pricing);
         self::assertStringContainsString('Up to 50 students', $pricing);

@@ -85,7 +85,7 @@ body.is-site { background: var(--color-bg); }
   overflow: hidden;
 }
 .site-preview-bar { display: flex; align-items: center; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--color-border); background: var(--color-surface-alt); }
-.site-preview-bar span { width: 10px; height: 10px; border-radius: 50%; background: var(--color-border-strong); }
+.site-preview-bar > span { width: 10px; height: 10px; border-radius: 50%; background: var(--color-border-strong); }
 .site-preview-bar em { margin-left: 12px; font-style: normal; font-size: var(--text-xs); color: var(--color-text-subtle); font-family: var(--font-mono); }
 .site-preview-body { display: grid; grid-template-columns: 1fr 240px; }
 .site-preview-main { padding: 28px; }
@@ -108,16 +108,26 @@ body.is-site { background: var(--color-bg); }
 .site-preview-card strong .bi { color: var(--color-success); margin-right: 6px; }
 .site-preview-bars { display: flex; align-items: flex-end; gap: 8px; height: 72px; }
 .site-preview-bars i { flex: 1; border-radius: 4px 4px 0 0; background: linear-gradient(var(--color-primary), color-mix(in srgb, var(--color-primary) 35%, transparent)); }
-.site-preview-bars i:nth-child(1) { height: 42%; }
-.site-preview-bars i:nth-child(2) { height: 68%; }
-.site-preview-bars i:nth-child(3) { height: 55%; }
-.site-preview-bars i:nth-child(4) { height: 88%; }
-.site-preview-bars i:nth-child(5) { height: 74%; }
+.site-preview-bars i.is-h1 { height: 10%; } .site-preview-bars i.is-h2 { height: 20%; } .site-preview-bars i.is-h3 { height: 30%; }
+.site-preview-bars i.is-h4 { height: 40%; } .site-preview-bars i.is-h5 { height: 50%; } .site-preview-bars i.is-h6 { height: 60%; }
+.site-preview-bars i.is-h7 { height: 70%; } .site-preview-bars i.is-h8 { height: 80%; } .site-preview-bars i.is-h9 { height: 90%; }
+.site-preview-bars i.is-h10 { height: 100%; }
+/* Room for the longest question, so the window keeps its height as the questions change. */
+.site-preview-scene { min-height: 272px; }
+/* What kind of question is on screen, in place of a plain "Your answer". */
+.site-preview-kind { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); }
+/* A typed answer, and the steps of a question that puts things in order. */
+.site-preview-typed { display: flex; align-items: center; min-height: 46px; margin: 0 0 18px; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--text-lg); color: var(--color-text); background: var(--color-surface); }
+.site-preview-typed.is-filled { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.site-preview-caret { display: inline-block; width: 2px; height: 1.2em; margin-left: 2px; background: var(--color-primary); }
+.site-preview-main li .site-preview-step { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-right: 10px; border-radius: 50%; border: 1px dashed var(--color-border-strong); font-size: var(--text-xs); font-family: var(--font-mono); color: var(--color-text-subtle); vertical-align: 1px; }
+.site-preview-main li.is-picked .site-preview-step { border: 0; background: var(--color-primary); color: var(--color-on-accent, #fff); }
 @media (max-width: 720px) {
   .site-preview { margin-top: 40px; }
   .site-preview-body { grid-template-columns: 1fr; }
   .site-preview-side { border-left: 0; border-top: 1px solid var(--color-border); grid-template-columns: 1fr 1fr; }
   .site-preview-main { padding: 20px; }
+  .site-preview-scene { min-height: 312px; }
 }
 
 /* Features */
